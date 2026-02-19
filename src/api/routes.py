@@ -20,3 +20,42 @@ def handle_hello():
     }
 
     return jsonify(response_body), 200
+
+@api.route('/user', methods=['POST'])
+def create_user():
+    body = request.json
+    
+    user = User()
+    user.email = body.get("email")
+    user.password = body.get("password")
+    user.is_active = True 
+    
+    db.session.add(user)
+    db.session.commit()
+    
+    return jsonify({"user": user.serialize()}), 200
+
+@api.route('/users', methods=['GET'])
+def get_users():
+    users = User.query.all()
+    if users is not None:
+        users_list = list(map(lambda user: user.serialize(),users))
+
+        return jsonify({"users": users_list}), 200
+    return 'not found', 404
+
+@api.route("/user/<int:user_id>", methods=["DELETE","PUT"]) #
+def delete_user(user_id):
+    user = User.query.get(user_id) 
+    if user is None: 
+        return "not found", 404
+    if request.method == "PUT":
+        is_active = request.json.get('is_active')
+        user.is_active = is_active
+        db.session.commit() 
+        return jsonify({"user": user.serialize()}), 200
+    else:
+        db.session.delete(user) 
+        db.session.commit() 
+        return jsonify({"msg": f"User {user_id} deleted"}), 200
+    
